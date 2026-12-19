@@ -1,0 +1,94 @@
+.card {
+  display: flex;
+  flex-direction: column;
+  gap: 0.75rem;
+  height: 100%;
+  background: var(--color-surface);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius);
+  padding: 1rem 1.1rem;
+  box-shadow: 0 1px 2px rgb(15 23 42 / 0.05);
+}
+
+.card[aria-busy='true'] {
+  opacity: 0.7;
+}
+
+.header {
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-start;
+  gap: 0.75rem;
+}
+
+.role {
+  margin: 0;
+  font-size: 1.05rem;
+}
+
+.company {
+  margin: 0.15rem 0 0;
+  color: var(--color-text-muted);
+}
+
+.meta {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.25rem 1.25rem;
+  margin: 0;
+  font-size: 0.9rem;
+}
+
+.meta dt {
+  display: inline;
+  color: var(--color-text-muted);
+}
+
+.meta dt::after {
+  content: ': ';
+}
+
+.meta dd {
+  display: inline;
+  margin: 0;
+}
+
+.link {
+  font-size: 0.9rem;
+  width: fit-content;
+}
+
+.actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.5rem;
+  margin-top: auto;
+}
+
+.statusControl select {
+  min-width: 8rem;
+}
+
+.confirm {
+  border: 1px solid #fca5a5;
+  background: #fef2f2;
+  border-radius: var(--radius);
+  padding: 0.75rem;
+}
+
+.confirm p {
+  margin: 0 0 0.5rem;
+}
+
+.confirmButtons {
+  display: flex;
+  gap: 0.5rem;
+  flex-wrap: wrap;
+}
+
+.error {
+  color: var(--color-danger);
+  margin: 0;
+  font-size: 0.9rem;
+}
