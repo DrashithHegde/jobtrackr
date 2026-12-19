@@ -1,5 +1,6 @@
 const mongoose = require('mongoose');
 const { STATUSES } = require('../constants');
+const { isNotInFuture } = require('../utils/isNotInFuture');
 
 function isHttpUrl(value) {
   if (!value) return true;
@@ -9,10 +10,6 @@ function isHttpUrl(value) {
   } catch {
     return false;
   }
-}
-
-function isNotInFuture(value) {
-  return !value || value.getTime() <= Date.now();
 }
 
 const applicationSchema = new mongoose.Schema(
@@ -38,7 +35,10 @@ const applicationSchema = new mongoose.Schema(
     },
     appliedDate: {
       type: Date,
-      validate: { validator: isNotInFuture, message: 'Applied date cannot be in the future' },
+      validate: {
+        validator: (value) => !value || isNotInFuture(value),
+        message: 'Applied date cannot be in the future',
+      },
     },
     location: { type: String, trim: true },
     jobUrl: {

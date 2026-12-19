@@ -120,6 +120,28 @@ describe('POST /api/applications', () => {
     );
   });
 
+  it("accepts today's date for a user ahead of UTC", async () => {
+    // The calendar date it already is in UTC+10, which can be "tomorrow" in UTC.
+    const todayAheadOfUtc = new Date(Date.now() + 10 * 60 * 60 * 1000).toISOString().slice(0, 10);
+    const res = await request(app)
+      .post('/api/applications')
+      .send({ company: 'Acme', role: 'Dev', appliedDate: todayAheadOfUtc });
+
+    expect(res.status).toBe(201);
+  });
+
+  it('rejects an applied date two days in the future', async () => {
+    const twoDaysAhead = new Date(Date.now() + 48 * 60 * 60 * 1000).toISOString().slice(0, 10);
+    const res = await request(app)
+      .post('/api/applications')
+      .send({ company: 'Acme', role: 'Dev', appliedDate: twoDaysAhead });
+
+    expectErrorShape(res, 400);
+    expect(res.body.error.details).toEqual([
+      { field: 'appliedDate', message: 'Applied date cannot be in the future' },
+    ]);
+  });
+
   it('ignores fields that are not part of the model', async () => {
     const res = await request(app)
       .post('/api/applications')

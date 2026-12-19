@@ -1,5 +1,6 @@
 const { z } = require('zod');
 const { STATUSES, SORT_OPTIONS } = require('../constants');
+const { isNotInFuture } = require('../utils/isNotInFuture');
 
 // Forms send "" for blank optional inputs; treat that the same as "not provided".
 const blankToUndefined = (value) =>
@@ -28,7 +29,7 @@ const applicationBody = z.object({
   appliedDate: optional(
     z.coerce
       .date({ error: 'Applied date must be a valid date' })
-      .refine((date) => date.getTime() <= Date.now(), 'Applied date cannot be in the future'),
+      .refine((date) => isNotInFuture(date), 'Applied date cannot be in the future'),
   ),
   location: optional(z.string({ error: 'Location must be text' })),
   jobUrl: optional(z.url({ protocol: /^https?$/, error: 'Job URL must be a valid http(s) URL' })),
