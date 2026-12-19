@@ -205,6 +205,18 @@ PowerShell mangled `^{tree}`, so `commit-tree` failed ("error: unknown switch `e
 - **Commit:** `test(client): add component tests`.
 - **What I verified:**
 
+### Task: demo seed script
+
+- **What was built:** `server/scripts/seed.js`, run with `npm run seed` (root or server).
+  - It reads `MONGODB_URI` from `server/.env`, and refuses to run if the URI is missing or still the placeholder, or if the database is not `jobtrackr` / `jobtrackr_test`.
+  - It clears `applications`, then inserts 8 demo applications across all 5 statuses (dates are "N days ago", never in the future).
+  - It prints counts only, and masks the URI in driver errors.
+- **Refactor:** `dbNameFromUri` moved to `server/src/utils/dbName.js`, shared with the test-DB guard in `server/tests/testDb.js`.
+- **Tests:** `server/tests/seed.test.js` (memory server) checks that the demo set replaces existing data, covers every status, has no future dates, refuses other databases, and keeps credentials out of messages. Server total: **46/46 passed**.
+- **Manual check:** `node scripts/seed.js` with the placeholder `.env` printed `Seed failed: MONGODB_URI is not set. Copy server/.env.example to server/.env and fill it in.` and exited with code 1.
+- **Commit:** `feat(server): add demo seed script`.
+- **What I verified:**
+
 ### What I verified
 
 ### Outcome
