@@ -1,19 +1,13 @@
 const path = require('path');
 const mongoose = require('mongoose');
 const { MongoMemoryServer } = require('mongodb-memory-server');
+const { dbNameFromUri } = require('../src/utils/dbName');
 
 // Optional Atlas mode: MONGODB_URI_TEST in server/.env.test (git-ignored).
 require('dotenv').config({ path: path.join(__dirname, '..', '.env.test') });
 
 const REQUIRED_TEST_DB = 'jobtrackr_test';
 const CONNECT_OPTIONS = { serverSelectionTimeoutMS: 5000 };
-
-// Database name from a mongodb:// or mongodb+srv:// URI ("" if none).
-// A regex rather than new URL(), because multi-host URIs are not valid WHATWG URLs.
-function dbNameFromUri(uri) {
-  const match = /^mongodb(?:\+srv)?:\/\/[^/]+\/([^?]*)/.exec(uri);
-  return match ? decodeURIComponent(match[1]) : '';
-}
 
 // Every test wipes the collection, so refuse any database except the dedicated test one.
 // The URI itself is never printed, only the database name.
