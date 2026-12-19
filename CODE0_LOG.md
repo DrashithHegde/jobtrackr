@@ -163,6 +163,48 @@ PowerShell mangled `^{tree}`, so `commit-tree` failed ("error: unknown switch `e
 - **Files touched:** `package.json`, `package-lock.json`, `client/package.json`, `server/package.json`, `client/src/main.jsx`, `client/src/App.jsx`.
 - **What I verified:**
 
+### Debugging task 5: today's date rejected as "in the future" (timezone bug)
+
+- **Symptom (found while planning the client's date input):** in India (UTC+5:30), choosing today's date between 00:00 and 05:30 local time would be rejected by the API with "Applied date cannot be in the future". The session was at about 02:20 IST, so the bug was live.
+- **Root cause:** `<input type="date">` sends a calendar date (`"2026-12-20"`), which JavaScript and Mongoose parse as **midnight UTC**. The server compared that with `Date.now()`. For anyone ahead of UTC, midnight UTC of "today" can still be hours in the future.
+- **Fix:** one shared `server/src/utils/isNotInFuture.js` allows dates up to `now + 14 h`, the largest timezone offset (UTC+14). Both the zod schema and the Mongoose model use it, so the two checks cannot drift apart. The client compares the input with the user's own local "today" (`todayInputValue()`), and formats stored dates in UTC so users west of UTC don't see the previous day.
+- **Tests:**
+  - `server/tests/isNotInFuture.test.js` uses a fixed "now" (`2026-12-19T20:51:00Z` = 02:21 on 20 Dec in India): `2026-12-20` is accepted, a past date is accepted, `2026-12-21` is rejected. It is deterministic at any time of day.
+  - API tests: "today ahead of UTC" returns 201, and "two days ahead" returns 400 with `{ field: 'appliedDate' }`. The API test alone would only reproduce the bug when UTC time is after 14:00, which is why the fixed-"now" unit test was added.
+- **Commit:** `fix(server): accept today's date for users ahead of UTC`.
+- **Files touched:** `server/src/utils/isNotInFuture.js`, `server/src/validation/applicationSchemas.js`, `server/src/models/Application.js`, `server/tests/applications.test.js`, `server/tests/isNotInFuture.test.js`.
+- **What I verified:**
+
+### Task: React client (dashboard, form, API client)
+
+- **What was built:**
+  - `client/src/api/applications.js`: one fetch wrapper with an `ApiError` (`status`, `details`, `fieldErrors()`), handling network failures and 204 responses.
+  - Dashboard: stats row, status filter, debounced search, sort, cards; loading, empty and error states; a one-time success message after saving.
+  - `ApplicationCard`: quick status select, and delete with an inline confirmation.
+  - Shared `ApplicationForm`: zod rules that mirror the server, with server field errors shown under the matching input.
+  - Edit page with friendly 404/400 states; a NotFound route.
+  - CSS modules, labels on every input, a skip link and focus outlines.
+- **Dependency:** `zod ^4.6.7` added to the client (`npm view zod@4.6.7 version` → 4.6.7).
+- **Checks:** `npm run lint` clean, `npm run format:check` clean, `npm run build -w client` passed (Vite 8.4.4; 274.28 kB JS, 86.65 kB gzipped).
+- **Commit:** `feat(client): add dashboard, form and API client`.
+- **What I verified:**
+
+### Debugging task 6: client tests could not load jest-dom's Vitest entry
+
+- **Symptom:** `npm run test:coverage -w client`: both suites failed before any test ran, with `Error: Cannot find package 'vitest' imported from …\frigga\node_modules\@testing-library\jest-dom\dist\vitest.mjs`.
+- **Root cause:** npm workspaces hoisted `@testing-library/jest-dom` to the **root** `node_modules`, but `vitest` was installed only in `client/node_modules` and `server/node_modules` (checked: no root `node_modules/vitest`). The `@testing-library/jest-dom/vitest` entry imports `vitest` itself, and Node resolves that import from the root, where vitest does not exist.
+- **Fix:** `client/tests/setup.js` now uses `import * as matchers from '@testing-library/jest-dom/matchers'; expect.extend(matchers);`, with `expect` imported from vitest. That entry does not import vitest (checked). It also runs `cleanup()` from React Testing Library in `afterEach`, because auto-cleanup needs test globals, which are off here. No dependency change. The rejected alternative was adding vitest to the root devDependencies just to work around how npm placed the packages.
+- **What I verified:**
+
+### Debugging task 7: date assertion hard-coded to one locale
+
+- **Symptom:** after the setup fix, 9/10 client tests passed. The Dashboard test failed with `Unable to find an element with the text: Nov 1, 2026`, while the card rendered `1 Nov 2026`.
+- **Root cause:** the test was wrong. `formatDate()` intentionally uses the user's locale (`toLocaleDateString(undefined, …, timeZone: 'UTC')`), and this machine's locale renders `1 Nov 2026` (en-IN), not the US format `Nov 1, 2026` that the test hard-coded.
+- **Fix:** the app was kept as is, and the test builds the expected text with the same `Intl` options. It also asserts that the day is the 1st, never the 31st (the west-of-UTC off-by-one).
+- **Result:** 10/10 passed. Three `EditApplication` tests were then added (load into form, 404, 400): **13/13 passed**, coverage 85.18% statements / 78.26% branches.
+- **Commit:** `test(client): add component tests`.
+- **What I verified:**
+
 ### What I verified
 
 ### Outcome
