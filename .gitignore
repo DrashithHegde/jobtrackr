@@ -3,8 +3,10 @@ node_modules/
 
 # Environment files (examples are committed)
 .env
+.env.test
 .env.*
 !.env.example
+!.env.test.example
 
 # Build output
 dist/

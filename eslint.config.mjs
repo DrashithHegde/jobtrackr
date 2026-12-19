@@ -16,9 +16,10 @@ export default [
       globals: { ...globals.node },
     },
   },
+  // Server tests import from 'vitest' (ES module syntax) but still require() the CommonJS app.
   {
-    files: ['server/tests/**/*.js'],
-    languageOptions: { globals: { ...globals.jest } },
+    files: ['server/tests/**/*.test.js'],
+    languageOptions: { sourceType: 'module' },
   },
 
   // Client: ES modules + JSX in the browser
