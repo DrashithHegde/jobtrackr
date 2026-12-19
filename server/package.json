@@ -19,8 +19,13 @@
   },
   "devDependencies": {
     "jest": "^29.7.0",
-    "mongodb-memory-server": "^10.1.2",
+    "mongodb-memory-server": "^12.1.0",
     "supertest": "^7.0.0"
+  },
+  "config": {
+    "mongodbMemoryServer": {
+      "version": "8.0.4"
+    }
   },
   "jest": {
     "testEnvironment": "node",
