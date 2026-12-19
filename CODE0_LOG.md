@@ -142,6 +142,27 @@ PowerShell mangled `^{tree}`, so `commit-tree` failed ("error: unknown switch `e
 
 - **What I verified:**
 
+### Task: dev tooling upgrade for the remaining audit advisories
+
+- **Why:** after the runtime fixes, `npm audit` still reported 10 dev-only vulnerabilities (6 moderate, 4 critical) in vitest 2 / vite 5 / esbuild / tinypool / @vitest/coverage-v8.
+- **Version checks (`npm view`):**
+  - vitest 5.1.2: peer `vite ^6.4.0 || ^7 || ^8`, engines `node ^22.12.0 || ^24 || >=26`.
+  - @vitest/coverage-v8 5.1.2: peer `vitest 5.1.2`.
+  - vite 8.4.4: engines `node ^20.19.0 || >=22.12.0`.
+  - @vitejs/plugin-react 6.3.1: peer `vite ^8.0.0`; its other peers are optional.
+  - jsdom: latest 31.3.0 needs `node ^22.22.2`, which this machine (v22.18.0) does not meet, so it stays at 25.0.1 (vitest's jsdom peer is `*`).
+- **Change:** exact versions vitest 5.1.2 and @vitest/coverage-v8 5.1.2 (both workspaces), vite 8.4.4, @vitejs/plugin-react 6.3.1, jsdom 25.0.1. The root `engines.node` is now `>=22.12.0`, because of vitest 5.
+- **Results:**
+  - `npm install`: "found 0 vulnerabilities".
+  - `npm run test:coverage -w server`: 37/37 passed on Vitest 5.1.2. The coverage numbers differ from Vitest 2 (statements 87.77% vs 91.97%, branches 69.01% vs 87.91%) with no test changes. The v5 report counts differently and no longer lists files at 100%.
+  - Lint and format check: clean.
+  - `npm run build -w client`: passed on Vite 8.4.4.
+  - `npm audit` and `npm audit --omit=dev`: both "found 0 vulnerabilities".
+- **Client build note:** `client/index.html` pointed at `src/main.jsx`, which did not exist yet, so a minimal `main.jsx` + placeholder `App.jsx` were added in a separate commit to let the build run.
+- **Commits:** `chore(deps): upgrade vitest, vite and plugin-react for security fixes`, `chore(client): add minimal React entry point`.
+- **Files touched:** `package.json`, `package-lock.json`, `client/package.json`, `server/package.json`, `client/src/main.jsx`, `client/src/App.jsx`.
+- **What I verified:**
+
 ### What I verified
 
 ### Outcome
