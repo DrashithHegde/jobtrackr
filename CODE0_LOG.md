@@ -51,10 +51,66 @@ Additions requested when the plan was approved:
 - **Fix:** ran `npm run format`, which wrapped the error message onto its own line. Re-ran `npm run lint` (no problems) and `npm run format:check` ("All matched files use Prettier code style!"). Folded into the server commit with `git commit --amend --no-edit`.
 - **What I verified:**
 
-### Notes (observed, not yet resolved)
+### Notes
 
-- `npm install` reported 31 vulnerabilities (22 moderate, 2 high, 7 critical). `npm audit` output was reviewed. The runtime findings are in mongoose (its bundled mongodb driver), zod and react-router-dom; every fix is a major-version upgrade. Decision pending.
+- `npm install` reported 31 vulnerabilities (22 moderate, 2 high, 7 critical). The runtime findings were in mongoose (its bundled mongodb driver), zod and react-router-dom. Decision: upgraded all three to the fixed major versions (mongoose ^9.13.6, zod ^4.6.7, react-router-dom ^7.18.8; commit `chore(deps): upgrade mongoose, zod and react-router-dom`). After that, `npm audit --omit=dev` reported 0 vulnerabilities.
 - Before anything was pushed manually, `git status` reported `main` as up to date with `origin/main`. The empty initial commit reached GitHub during CodeZero's branch switch at plan approval, not through a manual `git push`.
+- After a task was marked complete, CodeZero auto-committed uncommitted files under the task title (commit `1b88844`, message "Scaffold server and client (…)"). Since then, my own work is committed before each task is completed.
+
+### Debugging task 3: server tests cannot connect to the test database (resolved)
+
+**Symptom.** `npm run test -w server` failed all 34 API tests in `beforeAll`, at `mongoose.connect(...)`:
+`MongooseServerSelectionError: Missing required sub-document 'driver' in the client metadata document`.
+Every test then waited 10 s for a buffered query (`applications.deleteMany() buffering timed out after 10000ms`), so the run took 373 s.
+
+**Step 1: hypothesis, server too old for the driver (later disproved).** The failure appeared right after the Mongoose 9 upgrade, so the first guess was a version mismatch: Mongoose 9's newer driver against the older MongoDB 7.x binary that mongodb-memory-server 10 downloads by default. Plan: upgrade mongodb-memory-server and pin MongoDB 8.0.
+
+**Step 2: the version 11.6.1 does not exist.** I had inferred "11.6.1" from npm audit's affected range (`… || 11.3.0-beta.1 - 11.6.0`) without checking that it was a real release. `npm install` failed with `ETARGET No matching version found for mongodb-memory-server@^11.6.1`. A read-only `npm view mongodb-memory-server dist-tags` showed that 11.x ends at 11.6.0 and the latest is 12.1.0. Before installing 12.1.0, `npm view mongodb-memory-server@12.1.0 version` confirmed it exists, and `… engines` gave `node >=20.19.0` (this machine runs v22.18.0). The 12.x changelog lists no breaking changes to `create()`, `getUri()` or `stop()`. Rule adopted: confirm every version with `npm view` before pinning it.
+
+**Step 3: download ECONNRESET.** With mongodb-memory-server ^12.1.0 and the binary pinned to `8.0.4` in `server/package.json` (`config.mongodbMemoryServer.version`), the binary download failed: `Download failed for url "https://fastdl.mongodb.org/windows/mongodb-windows-x86_64-8.0.4.zip" … read ECONNRESET` (3 attempts). The project lives inside OneDrive, so for the next run the download directory was moved out of it, in the shell only: `MONGOMS_DOWNLOAD_DIR=%USERPROFILE%\.cache\mongodb-binaries`. Not committed, because the path is machine-specific.
+
+**Step 4: fail-fast and cleanup guard.**
+
+- In test setup: `mongoose.set('bufferCommands', false)` and `serverSelectionTimeoutMS: 5000`. A dead database now fails the run in about 8 s instead of about 6 minutes.
+- With buffering off, `afterEach` cleanup raised a second error per test when there was no connection: "Cannot call `applications.deleteMany()` before initial connection…". Fix: `afterEach`/`afterAll` skip the cleanup unless `mongoose.connection.readyState === 1`, so only the real error is reported.
+- `afterAll` disconnects Mongoose and stops the memory server, so Jest can exit cleanly.
+
+**Step 5: a hung run.** The first run with the new download folder fetched the binary (`mongod-x64-win32-8.0.4.exe`, 75.5 MB unpacked). After that it showed no progress for about 10 minutes, and no `mongod` process was running. The command collected all output in memory (`Out-String`) and printed nothing until it finished, so there was nothing to read. I stopped it, confirmed no `node`/`mongod` processes were left, and re-ran with output written straight to a log file (`*> $env:TEMP\jobtrackr-server-test.log`). Streaming the output meant the log could be read while the run was going, and the re-run finished in 7.8 s with a visible error. The cause of the hang was not identified.
+
+**Step 6: the server-version hypothesis is disproved.** With MongoDB 8.0.4, the in-memory server started (`create()` succeeded), and `mongoose.connect` failed with the same `Missing required sub-document 'driver'` error. Both MongoDB 7.x and 8.0.4 reject the connection the same way, so the server version is not the cause.
+
+**Step 7: two driver copies.** `npm ls` shows two copies of the MongoDB driver: `mongoose@9.13.6 → mongodb@7.9.1` (nested in `node_modules/mongoose/node_modules/mongodb`) and `mongodb-memory-server@12.1.0 → mongodb@7.10.1` (hoisted to `node_modules/mongodb`). They are different module instances.
+
+**Step 8: standalone diagnostic (plain `node`, outside Jest).** A temporary script (`server/scripts/diag-connect.js`, deleted afterwards and never committed) started one MongoMemoryServer (`db version v8.0.4`, Node v22.18.0) and ran three checks:
+
+- a) `mongoose.connect` + `ping`: OK
+- b) raw `MongoClient` from Mongoose's driver copy (7.9.1) + `ping`: OK
+- c) raw `MongoClient` from mongodb-memory-server's copy (7.10.1) + `ping`: OK
+
+All three pass outside Jest, so the handshake failure is specific to running inside Jest. The Atlas run of the same checks could not run because `server/.env.test` does not exist yet.
+
+**Atlas fallback (added during this task).** `server/tests/testDb.js` connects to `MONGODB_URI_TEST` from `server/.env.test` (git-ignored) when it is set, and to MongoMemoryServer otherwise. It refuses to run unless the database name is exactly `jobtrackr_test`, and its error message names only the database, never the URI or credentials. `server/.env.test.example` has placeholders only, and `.gitignore` now un-ignores it. Tests for the guard are in `server/tests/testDb.test.js` (3 passing).
+
+**Root cause.** Jest runs each test file inside a `vm` sandbox, which has its own copies of the built-in JavaScript objects. Inside that sandbox, the MongoDB driver's connection handshake reaches the server without the required `driver` section, and the server rejects it. The proof is the standalone run: the same three connections (Mongoose, and raw `MongoClient` from each driver copy) all succeed under plain `node`. The exact mechanism inside the driver was not traced.
+
+**Rejected fix: an npm override.** `npm view mongoose@9.13.6 dependencies.mongodb` returns `~7.9`. Forcing Mongoose onto driver 7.10.1 (the latest, `npm view mongodb dist-tags`) would go outside the range Mongoose declares, so the override was rejected.
+
+**Fix.** The server tests moved from Jest to Vitest with `pool: 'forks'` and `environment: 'node'` (`server/vitest.config.mjs`). Each test file then runs in a child process without a `vm` sandbox.
+
+- Vitest is `^2.1.9`, the same version the client uses (`npm ls vitest`). `@vitest/coverage-v8@2.1.9` was confirmed with `npm view` (its peer dependency is `vitest: 2.1.9`).
+- `jest` was removed from devDependencies (`npm install`: removed 193 packages, added 31).
+- The test files import `describe`/`it`/`expect`/hooks from `vitest`, but still `require()` the CommonJS app, Supertest, Mongoose and `testDb.js`, so the app loads through Node's own module loader. The config is `.mjs` because the server package is CommonJS.
+- `fileParallelism: false`, because the API tests share one database.
+- ESLint: the Jest globals block was removed, and `server/tests/**/*.test.js` is parsed as `sourceType: 'module'`.
+- Scripts: `"test": "vitest run"`, `"test:coverage": "vitest run --coverage"`.
+
+**Result.** `npm run test:coverage -w server`: 2 test files, 37 tests passed (34 API + 3 Atlas-guard) in 6.99 s. Coverage: 91.97% statements, 87.91% branches, 96.55% functions.
+
+**Commits.** `chore(deps): upgrade mongodb-memory-server to 12 and pin MongoDB 8.0.4 for tests`, then `test(server): add API tests on Vitest (with Atlas fallback mode)`.
+
+**Small slip during the commit.** The first `git commit -m "…"` failed because the message contained `\"`, which PowerShell does not treat as an escaped quote. Git read the rest of the message as file paths (`error: pathspec 'while' did not match any file(s)`). Nothing was committed. The message was passed through stdin instead (`git commit -F -` with a here-string).
+
+- **What I verified:**
 
 ### What I verified
 
