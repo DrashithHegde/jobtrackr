@@ -44,8 +44,23 @@ describe('seed script', () => {
     expect(() => assertSafeSeedUri('mongodb+srv://u:secret@c.example.net/production')).toThrow(
       /found "production"/,
     );
-    expect(() => assertSafeSeedUri('<your-mongodb-uri>')).toThrow(/MONGODB_URI is not set/);
+    expect(() => assertSafeSeedUri('mongodb+srv://u:p@c.example.net/?retryWrites=true')).toThrow(
+      /found "none"/,
+    );
+  });
+
+  it('gives a separate message for each kind of bad MONGODB_URI', () => {
     expect(() => assertSafeSeedUri(undefined)).toThrow(/MONGODB_URI is not set/);
+    expect(() => assertSafeSeedUri('   ')).toThrow(/MONGODB_URI is not set/);
+
+    // The placeholder from server/.env.example and a pasted Atlas string.
+    for (const uri of [
+      '<your-mongodb-uri>',
+      'mongodb+srv://user:<db_password>@c.example.net/jobtrackr',
+    ]) {
+      expect(() => assertSafeSeedUri(uri)).toThrow(/still contains a <placeholder>/);
+      expect(() => assertSafeSeedUri(uri)).not.toThrow(/is not set/);
+    }
   });
 
   it('does not leak credentials in the refusal message', () => {

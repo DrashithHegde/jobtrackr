@@ -96,10 +96,18 @@ const DEMO_APPLICATIONS = [
   },
 ];
 
+// Three separate failure cases, each with its own message. None of them prints the URI.
 function assertSafeSeedUri(uri) {
-  if (!uri || uri.includes('<')) {
+  if (!uri || !uri.trim()) {
     throw new Error(
       'MONGODB_URI is not set. Copy server/.env.example to server/.env and fill it in.',
+    );
+  }
+  // Copy-pasted Atlas strings contain <db_password>; a real URI never needs angle brackets.
+  if (/[<>]/.test(uri)) {
+    throw new Error(
+      'MONGODB_URI still contains a <placeholder>. Replace it with the real value and ' +
+        'remove the angle brackets (e.g. :<db_password>@ becomes :yourpassword@).',
     );
   }
   const name = dbNameFromUri(uri);

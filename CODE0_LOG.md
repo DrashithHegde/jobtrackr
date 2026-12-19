@@ -217,6 +217,19 @@ PowerShell mangled `^{tree}`, so `commit-tree` failed ("error: unknown switch `e
 - **Commit:** `feat(server): add demo seed script`.
 - **What I verified:**
 
+### Debugging task 8: seed said "MONGODB_URI is not set" when it was set
+
+- **Symptom:** after `server/.env` was filled in, `npm run seed` printed `Seed failed: MONGODB_URI is not set…`.
+- **Diagnosis (no URI printed):** dotenv loaded the variable (`loaded: true`). The MongoDB driver's own parser (`mongodb-connection-string-url`) reported the structure only: scheme `mongodb+srv`, 1 host, `password wrapped in < >: true`, `pathname: "/"`. So there were two real problems in the `.env` value: the password was still inside Atlas's `<…>` brackets, and there was no database name, so it would have used the default `test` database.
+- **Root cause of the misleading message (my bug):** `assertSafeSeedUri` used `if (!uri || uri.includes('<'))` and threw "not set" for both cases.
+- **Fix:** three separate messages, none of which prints the URI:
+  - "MONGODB_URI is not set…" (missing or blank);
+  - "MONGODB_URI still contains a <placeholder>… remove the angle brackets";
+  - "Refusing to seed: the database must be one of jobtrackr, jobtrackr_test (found "…")".
+- **Test:** a new case in `server/tests/seed.test.js` checks that the `.env.example` placeholder and a pasted `:<db_password>@` URI give the placeholder message, never "not set", and that `/?retryWrites=true` reports `found "none"`. Server total: **47/47 passed**.
+- **The user's fix:** `server/.env` was corrected (no angle brackets, `/jobtrackr`). A re-check showed `contains < or > anywhere: false`, `pathname: "/jobtrackr"`, query keys `retryWrites`, `w`.
+- **What I verified:**
+
 ### What I verified
 
 ### Outcome
