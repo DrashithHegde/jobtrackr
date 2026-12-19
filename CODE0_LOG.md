@@ -112,6 +112,36 @@ All three pass outside Jest, so the handshake failure is specific to running ins
 
 - **What I verified:**
 
+### Debugging task 4: CodeZero auto-commit and auto-push, and a failed reword of 1b88844
+
+**Auto-commit under the wrong title.** After CodeZero task 1 was marked complete, CodeZero committed every uncommitted file in the working tree on its own, under that task's title. That swept up the server model, controller, routes and utils from task 2: commit `1aa315a`, message "Scaffold server and client (tooling, workspaces, env examples, install)", with only the Code-Zero co-author line. The Prettier fix was folded in with `git commit --amend --no-edit`, which kept that message (now `1b88844`).
+
+**Auto-push on task completion.** `git status` said "ahead of origin/main by 5" when it should have been 9, and that led to checking the remote:
+
+```
+git reflog show origin/main
+750446f refs/remotes/origin/main@{2026-12-20 00:50:26 +0530}: update by push
+591fb96 refs/remotes/origin/main@{2026-12-20 00:39:31 +0530}: update by push
+git ls-remote origin
+750446f…  refs/heads/main
+```
+
+No manual `git push` was run. The 00:50:26 push coincides with CodeZero task 2 being marked complete, and it put `6631496`, `1f7c78e`, `1b88844` and `750446f` on GitHub. The 00:39:31 push (the empty initial commit) coincides with CodeZero's branch switch at plan approval. Several earlier reports in the chat said "nothing is pushed" without checking the remote; from 00:50 on, that was wrong.
+
+**Failed reword.** The goal was to reword `1b88844` to `feat(server): add Application model and CRUD routes` without an interactive editor:
+
+1. `git branch backup-before-reword`.
+2. `git commit-tree 1b88844…^{tree} -p 1f7c78e… -F -` to build the reworded commit with the same tree, parent and author.
+3. `git rebase --autostash --onto <new> 1b88844 main` to replay the later commits.
+
+PowerShell mangled `^{tree}`, so `commit-tree` failed ("error: unknown switch `e'") and returned nothing. With an empty `<new>`, the rebase ran as `git rebase --onto 1b88844 main`, which moved `main`back to`1b88844`. The autostash of CodeZero's `.code0/tasks` file also conflicted and was kept in the stash.
+
+**Recovery.** `git reset --hard backup-before-reword` restored `main` to `1a7678b`. `git diff backup-before-reword HEAD` printed nothing, and `git log` matched the backup exactly. `git stash pop` restored the `.code0/tasks` file.
+
+**Decision.** `1b88844` is already public on GitHub, so it keeps its original message; public history is not rewritten or force-pushed. `backup-before-reword` was deleted afterwards. From now on, no CodeZero task is marked complete (to avoid further auto-pushes), and every report includes `git fetch` + `git status -sb` with the ahead/behind count.
+
+- **What I verified:**
+
 ### What I verified
 
 ### Outcome
