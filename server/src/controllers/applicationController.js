@@ -66,7 +66,7 @@ async function updateStatus(req, res) {
   const application = await Application.findByIdAndUpdate(
     req.params.id,
     { status: req.body.status },
-    { new: true, runValidators: true },
+    { returnDocument: 'after', runValidators: true },
   );
   if (!application) throw ApiError.notFound('Application not found');
   res.json({ data: application });
