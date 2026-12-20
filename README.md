@@ -246,6 +246,8 @@ CI**, because it needs a real MongoDB database. Run `npm run test:e2e` locally b
 
 The Playwright test (`e2e/app.spec.js`) captures these screenshots on every run.
 
+![JobTrackr demo](docs/demo/jobtrackr-demo.gif)
+
 **Demo:** [docs/demo/jobtrackr-demo.webm](docs/demo/jobtrackr-demo.webm) is the recorded Playwright
 run (about 2 MB, Chromium, 1280×800, slowed down so it can be followed).
 
