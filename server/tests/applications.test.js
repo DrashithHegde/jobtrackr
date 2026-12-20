@@ -77,6 +77,19 @@ describe('POST /api/applications', () => {
     });
     expect(res.body.data._id).toBeDefined();
     expect(res.body.data.createdAt).toBeDefined();
+
+    // The document really is in the database, not just echoed back.
+    const saved = await Application.findById(res.body.data._id).lean();
+    expect(saved).toMatchObject({
+      company: 'Acme Corp',
+      role: 'Frontend Developer',
+      status: 'applied',
+      location: 'Remote',
+      jobUrl: 'https://acme.example/jobs/1',
+      salary: 90000,
+      notes: 'Referred by a friend',
+    });
+    expect(saved.appliedDate.toISOString()).toBe('2026-11-01T00:00:00.000Z');
   });
 
   it('defaults status to "applied" and trims strings', async () => {
@@ -99,6 +112,7 @@ describe('POST /api/applications', () => {
         { field: 'role', message: 'Role is required' },
       ]),
     );
+    expect(await Application.countDocuments()).toBe(0);
   });
 
   it('returns 400 naming each invalid field', async () => {
@@ -302,6 +316,11 @@ describe('PUT /api/applications/:id', () => {
     expect(res.body.data).toMatchObject({ role: 'Senior Frontend Developer', status: 'interview' });
     // Optional fields left out of a PUT are cleared.
     expect(res.body.data.notes).toBeUndefined();
+
+    const saved = await Application.findById(created.id).lean();
+    expect(saved).toMatchObject({ role: 'Senior Frontend Developer', status: 'interview' });
+    expect(saved).not.toHaveProperty('notes');
+    expect(saved).not.toHaveProperty('salary');
   });
 
   it('keeps the current status when status is omitted', async () => {
@@ -312,6 +331,7 @@ describe('PUT /api/applications/:id', () => {
 
     expect(res.status).toBe(200);
     expect(res.body.data.status).toBe('offer');
+    expect((await Application.findById(created.id).lean()).status).toBe('offer');
   });
 
   it('returns 400 with field names for invalid data', async () => {
@@ -320,6 +340,11 @@ describe('PUT /api/applications/:id', () => {
 
     expectErrorShape(res, 400);
     expect(fieldsIn(res).sort()).toEqual(['company', 'role']);
+    // A rejected update leaves the stored document untouched.
+    expect(await Application.findById(created.id).lean()).toMatchObject({
+      company: 'Acme Corp',
+      role: 'Frontend Developer',
+    });
   });
 
   it('returns 404 for a missing application', async () => {
@@ -339,6 +364,10 @@ describe('PATCH /api/applications/:id/status', () => {
 
     expect(res.status).toBe(200);
     expect(res.body.data).toMatchObject({ status: 'offer', company: 'Acme Corp' });
+    expect(await Application.findById(created.id).lean()).toMatchObject({
+      status: 'offer',
+      company: 'Acme Corp',
+    });
   });
 
   it('returns 400 for an invalid status', async () => {
@@ -349,6 +378,7 @@ describe('PATCH /api/applications/:id/status', () => {
 
     expectErrorShape(res, 400);
     expect(fieldsIn(res)).toEqual(['status']);
+    expect((await Application.findById(created.id).lean()).status).toBe('applied');
   });
 
   it('returns 404 for a missing application', async () => {
