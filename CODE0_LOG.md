@@ -269,6 +269,21 @@ PowerShell mangled `^{tree}`, so `commit-tree` failed ("error: unknown switch `e
 - **Commit:** `test(e2e): add Playwright flow with screenshots and demo video`.
 - **What I verified:**
 
+### Task: quality pass
+
+- **Response envelopes:**
+  - Every success response is `{ data }`: `/health` and all 7 application handlers. DELETE is 204 with no body.
+  - Every error goes through `errorHandler` as `{ error: { message, details? } }`, including unknown routes, via `notFound`.
+- **Leftovers:**
+  - No `TODO`/`FIXME`/`debugger`/`.only`.
+  - The only `console` calls are the server start/stop logs, the seed's count and failure lines, and the error handler's server-side log of unexpected 500s.
+  - The temporary diagnostic script is not in the repo.
+- **Dependencies:** every dependency is imported somewhere. `@testing-library/dom` stays because it is a required peer of `@testing-library/react` 16.
+- **Gap found:** the error handler's bad-JSON (400), body-too-large (413), Mongoose `ValidationError`/`CastError` and 500 branches had no tests. Neither did the brief's "no stack traces in production" rule.
+- **Change:** new `server/tests/errorHandler.test.js` (6 tests, no database). Server: **53/53 passed**. Coverage went from 87.77% statements / 69.01% branches (last measured) to **94.68% / 81.57%**.
+- **Commit:** `test(server): cover the central error handler`. No `refactor:` commit: no app code needed changing.
+- **What I verified:**
+
 ### What I verified
 
 ### Outcome
