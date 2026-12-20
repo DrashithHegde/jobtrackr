@@ -194,7 +194,7 @@ PowerShell mangled `^{tree}`, so `commit-tree` failed ("error: unknown switch `e
 - **Symptom:** `npm run test:coverage -w client`: both suites failed before any test ran, with `Error: Cannot find package 'vitest' imported from …\frigga\node_modules\@testing-library\jest-dom\dist\vitest.mjs`.
 - **Root cause:** npm workspaces hoisted `@testing-library/jest-dom` to the **root** `node_modules`, but `vitest` was installed only in `client/node_modules` and `server/node_modules` (checked: no root `node_modules/vitest`). The `@testing-library/jest-dom/vitest` entry imports `vitest` itself, and Node resolves that import from the root, where vitest does not exist.
 - **Fix:** `client/tests/setup.js` now uses `import * as matchers from '@testing-library/jest-dom/matchers'; expect.extend(matchers);`, with `expect` imported from vitest. That entry does not import vitest (checked). It also runs `cleanup()` from React Testing Library in `afterEach`, because auto-cleanup needs test globals, which are off here. No dependency change. The rejected alternative was adding vitest to the root devDependencies just to work around how npm placed the packages.
-- **What I verified:** the fix changed one import and no dependencies, and 13/13 client tests pass.
+- **What I verified:** the fix changed one import and no dependencies, and 16/16 client tests pass.
 
 ### Debugging task 7: date assertion hard-coded to one locale
 
@@ -366,6 +366,6 @@ guard.
 
 ### Outcome
 
-A working MERN app with CRUD, filter, search, sort and stats. It has 57 server tests and 13 client
+A working MERN app with CRUD, filter, search, sort and stats. It has 57 server tests and 16 client
 tests, one end-to-end flow, 0 known vulnerabilities, and CI on every push. Every bug found along
 the way is documented with its root cause and fix.

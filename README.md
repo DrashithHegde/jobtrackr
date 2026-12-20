@@ -377,7 +377,7 @@ before the client was written, so it didn't need rewriting later. I looked at th
 reviewed the jest-dom fix, which loads the plain matchers file instead of adding a root
 dependency.
 
-**Outcome:** 13 client tests passing (about 85% statement coverage), and loading, empty and error
+**Outcome:** 16 client tests passing (about 85% statement coverage), and loading, empty and error
 states on every page.
 
 ### Task 5: Playwright end-to-end test and demo
