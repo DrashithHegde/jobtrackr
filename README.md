@@ -440,11 +440,13 @@ Blank optional fields (`""`) are treated as not provided. Fields not listed abov
 | Suite                   | Tool                                       | Tests            | Coverage (statements / branches) |
 | ----------------------- | ------------------------------------------ | ---------------- | -------------------------------- |
 | Server (`server/tests`) | Vitest + Supertest + mongodb-memory-server | 57               | 95.23% / 83.13%                  |
-| Client (`client/tests`) | Vitest + React Testing Library + jsdom     | 13               | 85.18% / 78.26%                  |
+| Client (`client/tests`) | Vitest + React Testing Library + jsdom     | 16               | 85.23% / 78.26%                  |
 | End-to-end (`e2e`)      | Playwright (Chromium)                      | 1 flow, 10 steps | –                                |
 
 - **Server:**
   - create (valid and invalid, with field names in `details`);
+  - the stored document is read back from MongoDB after create, PUT and the status change, and a
+    rejected create or update leaves the database unchanged;
   - list with status filter, search (including `c++`) and sort;
   - unknown `status`/`sort` → 400;
   - get by id (valid, malformed → 400, missing → 404);
@@ -460,7 +462,8 @@ Blank optional fields (`""`) are treated as not provided. Fields not listed abov
   - the list renders mocked API data;
   - the error state when fetch fails;
   - delete asks for confirmation before calling the API;
-  - the edit page loads data, and handles 404 and a bad id.
+  - the edit page loads data, and handles 404 and a bad id;
+  - the client's statuses, sort options and form fields match the server's constants.
 - **End-to-end:** the full user flow in a real browser against a real database, as described in
   [Code0 Task 5](#task-5-playwright-end-to-end-test-and-demo).
 

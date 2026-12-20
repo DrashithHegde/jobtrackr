@@ -6,7 +6,8 @@ import { todayInputValue } from '../utils/date';
 import { toPayload, validateApplication } from '../utils/validation';
 import styles from './ApplicationForm.module.css';
 
-const FORM_FIELDS = [
+// Exported for the test that keeps it in step with the server's editable fields.
+export const FORM_FIELDS = [
   'company',
   'role',
   'status',

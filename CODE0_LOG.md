@@ -341,6 +341,21 @@ PowerShell mangled `^{tree}`, so `commit-tree` failed ("error: unknown switch `e
   - Commit: `docs: add CI badge and notes to README`.
 - **What I verified:** CI passed on GitHub in 45 s, and its log shows the in-memory tests ran. CI does a fresh checkout, then runs `npm ci`, lint, the format check, all tests and the build.
 
+### Task: final audit and approved fixes
+
+- **Audit (read-only):**
+  - Checked against the brief item by item: no FAIL items. "DB operations validated" was thin: the API tests checked the responses but did not read the database back after writes.
+  - Fresh clone in a temp folder outside OneDrive: `npm ci` (0 vulnerabilities), lint, format check, 57 + 13 tests and the build all passed. The folder was deleted afterwards.
+  - Hygiene: no stray `console.log`/TODO; the secret scan found only placeholders and `example.net` fixtures; every README anchor, file and external link resolved; the repo is public; CI was green.
+- **Approved fixes, each its own commit:**
+  1. `test(server): check the database after create, update and status change`: the API tests read the document back with `Application.findById(...).lean()` after create, PUT (cleared fields are gone) and the status PATCH. They also check that a rejected create stores nothing (`countDocuments() === 0`) and that a rejected PUT or PATCH leaves the stored document unchanged. Still 57 tests, all passing.
+  2. `docs: link to CODE0_LOG.md from the README`: links in the architecture, Testing and Known limitations sections. The two mentions in the user's own Code0 text were left unchanged.
+  3. `docs: explain how the app works in plain English`: a new README section plus its Contents line.
+  4. `refactor(client): move form server-error handling into a helper`: `showServerErrors(err)` in `ApplicationForm.jsx`, with a comment on why errors with no matching input go to the banner. Behaviour is unchanged (13/13 client tests passed before the new test was added).
+  5. `docs(client): explain reloadKey and the card busy state`: comments only.
+  6. `test: check client and server constants match`: `client/tests/constants.test.js` loads `server/src/constants.js` with `createRequire` and compares statuses, labels, sort options, the default sort and the form fields. `FORM_FIELDS` is now exported from `ApplicationForm.jsx` for this test. Client: 16/16 passed. README Testing updated to 16 client tests, 85.23% / 78.26% coverage.
+- **What I verified:**
+
 ### What I verified
 
 I reviewed every Code0 plan and report before approving it, and checked its claims against
