@@ -327,6 +327,12 @@ PowerShell mangled `^{tree}`, so `commit-tree` failed ("error: unknown switch `e
   - `server/tests/gracefulShutdown.test.js` (4 tests, fake server and timers): order close → disconnect → exit 0; a second signal ignored; close error → exit 1; forced exit at 10 s.
   - Real check: Windows cannot send SIGTERM to another process, so the real server was started against Atlas and `process.emit('SIGINT')` was raised inside it. It printed `SIGINT received: HTTP server closed and MongoDB disconnected` with exit code 0.
   - Commit: `feat(server): shut down gracefully on SIGINT/SIGTERM`.
+- **CI:**
+  - `.github/workflows/ci.yml` runs on push and pull_request to `main`, on `ubuntu-latest` with Node 22.x and the npm cache: `npm ci` → `lint` → `format:check` → `npm test` → `npm run build`.
+  - The MongoDB binary is cached in `~/.cache/mongodb-binaries` (`MONGOMS_DOWNLOAD_DIR` is set for the job), keyed on `server/package.json`, where the version is pinned.
+  - The action versions were looked up with `gh api repos/<action>/releases/latest`: checkout v7.0.1, setup-node v7.2.0, cache v6.1.0.
+  - e2e is not run in CI, because it needs a real database.
+  - Commit: `ci: add GitHub Actions workflow for lint, format, tests and build`.
 - **What I verified:**
 
 ### What I verified
