@@ -73,6 +73,21 @@ export default function ApplicationForm({ initialValues, onSubmit, submitLabel }
     if (first) formRef.current?.querySelector(`[name="${first}"]`)?.focus();
   }
 
+  // Puts each server validation error under its input. An error whose field isn't an input on
+  // this form (e.g. "id" for a malformed link) would otherwise be invisible, so those messages
+  // go in the banner at the top instead of the generic "fix the highlighted fields" text.
+  function showServerErrors(err) {
+    const serverErrors = err.fieldErrors();
+    setErrors(serverErrors);
+    const unmatched = err.details.filter(({ field }) => !FORM_FIELDS.includes(field));
+    setFormError(
+      unmatched.length
+        ? unmatched.map((d) => d.message).join(' ')
+        : 'Please fix the highlighted fields.',
+    );
+    focusFirstError(serverErrors);
+  }
+
   async function handleSubmit(event) {
     event.preventDefault();
     setFormError('');
@@ -89,15 +104,7 @@ export default function ApplicationForm({ initialValues, onSubmit, submitLabel }
       await onSubmit(toPayload(values));
     } catch (err) {
       if (err instanceof ApiError && err.details.length) {
-        const serverErrors = err.fieldErrors();
-        setErrors(serverErrors);
-        const unmatched = err.details.filter(({ field }) => !FORM_FIELDS.includes(field));
-        setFormError(
-          unmatched.length
-            ? unmatched.map((d) => d.message).join(' ')
-            : 'Please fix the highlighted fields.',
-        );
-        focusFirstError(serverErrors);
+        showServerErrors(err);
       } else {
         setFormError(err.message || 'Something went wrong. Please try again.');
       }
