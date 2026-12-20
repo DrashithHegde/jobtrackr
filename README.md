@@ -101,6 +101,8 @@ CORS setup to get wrong and the client code uses relative URLs.
 └── CODE0_LOG.md               log of the AI-assisted build
 ```
 
+The step-by-step build log, including every bug and its fix, is in [CODE0_LOG.md](CODE0_LOG.md).
+
 ### Request flow
 
 ```
@@ -451,7 +453,7 @@ Blank optional fields (`""`) are treated as not provided. Fields not listed abov
 **Why the server uses Vitest, not Jest:** Jest's `vm` sandbox broke the MongoDB driver's connection
 handshake (`Missing required sub-document 'driver'`). The same connection worked under plain Node,
 and Vitest with `pool: 'forks'` runs each file in a normal child process. The full investigation is
-in `CODE0_LOG.md`, debugging task 3.
+in [CODE0_LOG.md](CODE0_LOG.md), debugging task 3.
 
 Both server modes, the first-run download note and the e2e requirements are under [Running](#running).
 
@@ -466,7 +468,7 @@ Both server modes, the first-run download note and the e2e requirements are unde
 - **The e2e test needs a real database.** It wipes and re-seeds the `server/.env` database
   (`jobtrackr`), so don't point it at data you want to keep.
 - **One misnamed commit.** `1b88844` is a server commit titled "Scaffold server and client (…)". It
-  was already public, so it was not rewritten (see `CODE0_LOG.md`, debugging task 4).
+  was already public, so it was not rewritten (see [CODE0_LOG.md](CODE0_LOG.md), debugging task 4).
 - **CodeZero automation observed.** During the build, completing a CodeZero task auto-committed the
   uncommitted files under the task's title, and pushed to GitHub. After that, all commits were made
   manually and no task was marked complete.
