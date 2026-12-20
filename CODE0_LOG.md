@@ -318,6 +318,17 @@ PowerShell mangled `^{tree}`, so `commit-tree` failed ("error: unknown switch `e
 - **Commit:** `docs: add README with screenshots and demo`.
 - **What I verified:**
 
+### Task: final polish
+
+- **CLAUDE.md** was rewritten to match the finished project: Node >= 22.12, Vitest everywhere, Playwright e2e, the seed script, the `{ data }`/`{ error }` envelopes, and the commit/push rules. Commit: `docs: update CLAUDE.md to match the finished project`.
+- **Graceful shutdown:**
+  - `server/src/utils/gracefulShutdown.js`: on SIGINT/SIGTERM it closes the HTTP server, then runs `mongoose.disconnect()`, logs one line and exits 0. A second signal is ignored, a failure exits 1, and a 10 s timer (`unref`'d) forces exit 1.
+  - `server/src/server.js` wires it up.
+  - `server/tests/gracefulShutdown.test.js` (4 tests, fake server and timers): order close → disconnect → exit 0; a second signal ignored; close error → exit 1; forced exit at 10 s.
+  - Real check: Windows cannot send SIGTERM to another process, so the real server was started against Atlas and `process.emit('SIGINT')` was raised inside it. It printed `SIGINT received: HTTP server closed and MongoDB disconnected` with exit code 0.
+  - Commit: `feat(server): shut down gracefully on SIGINT/SIGTERM`.
+- **What I verified:**
+
 ### What I verified
 
 ### Outcome
