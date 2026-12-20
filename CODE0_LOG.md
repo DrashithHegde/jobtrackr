@@ -228,6 +228,45 @@ PowerShell mangled `^{tree}`, so `commit-tree` failed ("error: unknown switch `e
   - "Refusing to seed: the database must be one of jobtrackr, jobtrackr_test (found "…")".
 - **Test:** a new case in `server/tests/seed.test.js` checks that the `.env.example` placeholder and a pasted `:<db_password>@` URI give the placeholder message, never "not set", and that `/?retryWrites=true` reports `found "none"`. Server total: **47/47 passed**.
 - **The user's fix:** `server/.env` was corrected (no angle brackets, `/jobtrackr`). A re-check showed `contains < or > anywhere: false`, `pathname: "/jobtrackr"`, query keys `retryWrites`, `w`.
+- **Atlas seed:** `npm run seed` printed `Seeded 8 applications (wishlist 2, applied 2, interview 2, offer 1, rejected 1).`
+- **What I verified:**
+
+### Task: Playwright end-to-end test and demo recording
+
+- **Version check:** `npm view @playwright/test@1.66.1 version` returned `1.66.1` (engines: node >= 20). Installed it as a root devDependency, then ran `npx playwright install chromium` (Chromium only; the download succeeded).
+- **`playwright.config.js`:**
+  - Chromium only, 1 worker, no retries, viewport 1280x800, `video: 'on'`, `screenshot: 'off'`, `slowMo: 400`, `outputDir: test-results/`.
+  - `webServer` runs `npm run dev`, waits for `http://localhost:5173/api/health` (through the Vite proxy, so both the client and the API must be up), and uses `reuseExistingServer: true`.
+- **`e2e/app.spec.js`:** one test that walks the 10 steps:
+  1. Seed.
+  2. Dashboard → `dashboard.png`.
+  3. Submit empty → `form-errors.png`.
+  4. Valid save → the new card appears.
+  5. Status filter and search.
+  6. Edit → `edit.png`.
+  7. Status change on the card → the stats update.
+  8. Delete with Cancel first, then confirm.
+  9. API delete of the rest → empty state → `empty-state.png`.
+  10. Re-seed, inside a `finally` block so the dev DB is left seeded even if a step fails.
+
+  It uses only role and label locators. No client changes were needed: the existing labels were enough.
+
+- **Other changes:**
+  - root scripts `test:e2e` and `build`;
+  - `test-results/` and `playwright-report/` added to `.gitignore` and to ESLint's ignores;
+  - an ESLint block giving `playwright.config.js` and `e2e/**` the Node globals.
+- **Bug in my spec:** I used `import.meta.dirname`. The root package is not `"type": "module"`, so Playwright compiles the spec to CommonJS. I switched to `__dirname` before the first run.
+- **Unreproduced failure:**
+  - **Symptom:** the first run failed at step 5. After choosing the "Interview" filter, the dashboard showed `Couldn't load your applications / Request failed (502)`. A 502 is the Vite proxy reporting that the API did not answer.
+  - **Investigation:**
+    - Called the API directly (`/api/applications`, `?status=interview`, `?status=interview&sort=-createdAt`, `?search=kestrel`, `/stats`): all returned 200 and the server stayed up.
+    - Re-ran with `npm run dev` started separately and its log captured: passed, with every request 200/201/204/304.
+    - Re-ran twice in Playwright-managed mode: both passed.
+  - **Root cause:** not found. The first run had `webServer.stdout: 'ignore'`, which hid the API's own output (including any `node --watch` restart message).
+  - **Change:** no code fix (nothing to fix without a cause). `webServer.stdout` is now `'pipe'`, so if it happens again the server's output is in the test log.
+- **Results:** 1 passed (17.5 s on the final run). Video copied to `docs/demo/jobtrackr-demo.webm` (2.09 MB). Screenshots in `docs/screenshots/`. The dev DB is left seeded (8 applications).
+- **Files touched:** `package.json`, `package-lock.json`, `playwright.config.js`, `e2e/app.spec.js`, `.gitignore`, `eslint.config.mjs`, `docs/screenshots/*.png`, `docs/demo/jobtrackr-demo.webm`.
+- **Commit:** `test(e2e): add Playwright flow with screenshots and demo video`.
 - **What I verified:**
 
 ### What I verified

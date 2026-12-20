@@ -5,7 +5,15 @@ import reactHooks from 'eslint-plugin-react-hooks';
 import prettier from 'eslint-config-prettier';
 
 export default [
-  { ignores: ['**/node_modules/**', '**/dist/**', '**/coverage/**'] },
+  {
+    ignores: [
+      '**/node_modules/**',
+      '**/dist/**',
+      '**/coverage/**',
+      'test-results/**',
+      'playwright-report/**',
+    ],
+  },
   js.configs.recommended,
 
   // Server: CommonJS on Node
@@ -42,6 +50,12 @@ export default [
   {
     files: ['client/vite.config.js'],
     languageOptions: { globals: { ...globals.node } },
+  },
+
+  // Playwright e2e: ES modules run by Node
+  {
+    files: ['playwright.config.js', 'e2e/**/*.js'],
+    languageOptions: { sourceType: 'module', globals: { ...globals.node } },
   },
 
   // Must stay last: turns off rules that clash with Prettier
