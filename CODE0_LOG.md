@@ -284,6 +284,32 @@ PowerShell mangled `^{tree}`, so `commit-tree` failed ("error: unknown switch `e
 - **Commit:** `test(server): cover the central error handler`. No `refactor:` commit: no app code needed changing.
 - **What I verified:**
 
+### Task: README
+
+- **What was written:** `README.md`, with sections in the requested order:
+  1. Name and problem.
+  2. Features and workflows.
+  3. Technologies, with versions from `npm ls`.
+  4. Architecture: a Mermaid diagram, the folder tree, the request flow and the response/error envelope.
+  5. Setup: Node >= 22.12, Atlas or local MongoDB, the three `.example` files.
+  6. Running: dev, seed, build, both server test modes, e2e, lint, format.
+  7. Screenshots (the 4 PNGs) and the demo video link, with an empty "Narrated demo:" line.
+  8. The AI development section: the one agreed sentence only.
+  9. Code0 Tasks 1–5: "What I asked Code0" filled from this log; the other three headings left empty.
+
+  It also has an API reference table, Testing (counts, coverage, why Vitest), Known limitations and Future improvements.
+
+- **Checked against the code before writing:**
+  - the env example keys;
+  - the sort whitelist and status list;
+  - route order;
+  - the `/stats` shape;
+  - `@media` rules (responsive);
+  - the disabled submit while saving;
+  - the delete-confirmation test.
+- **Commit:** `docs: add README with screenshots and demo`.
+- **What I verified:**
+
 ### What I verified
 
 ### Outcome
