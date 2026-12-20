@@ -54,6 +54,7 @@ function useFlashMessage() {
 
 export default function Dashboard() {
   const [filters, setFilters] = useState(INITIAL_FILTERS);
+  // Its value means nothing; bumping it only makes the list and stats loaders fetch again.
   const [reloadKey, setReloadKey] = useState(0);
   const [flash, dismissFlash] = useFlashMessage();
   const search = useDebouncedValue(filters.search.trim(), 300);

@@ -17,6 +17,9 @@ export default function ApplicationCard({ application, onStatusChange, onDelete 
     if (confirmingDelete) cancelRef.current?.focus();
   }, [confirmingDelete]);
 
+  // Runs a card action with the controls disabled. `busy` is cleared here only when the action
+  // fails. On success the caller decides: a status change clears it itself, while a delete leaves
+  // it set because the card is removed from the list.
   async function run(action) {
     setBusy(true);
     setError('');
