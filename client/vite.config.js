@@ -10,7 +10,9 @@ export default defineConfig(({ mode }) => {
     server: {
       port: 5173,
       // The client calls relative /api URLs; in dev, Vite forwards them to Express.
-      proxy: { '/api': `http://localhost:${apiPort}` },
+      // 127.0.0.1, not localhost: Node may resolve localhost to ::1 or 127.0.0.1, and a failed
+      // attempt on one address family is a suspected cause of an intermittent proxy 502.
+      proxy: { '/api': `http://127.0.0.1:${apiPort}` },
     },
     test: {
       environment: 'jsdom',

@@ -264,6 +264,14 @@ PowerShell mangled `^{tree}`, so `commit-tree` failed ("error: unknown switch `e
     - Re-ran twice in Playwright-managed mode: both passed.
   - **Root cause:** not found. The first run had `webServer.stdout: 'ignore'`, which hid the API's own output (including any `node --watch` restart message).
   - **Change:** no code fix (nothing to fix without a cause). `webServer.stdout` is now `'pipe'`, so if it happens again the server's output is in the test log.
+  - **Follow-up: suspected cause and mitigation (not a confirmed root cause):**
+    - Suspected cause: the Vite proxy targeted `http://localhost:5000`. Node can resolve `localhost` to `::1` or `127.0.0.1`. A failed or reset attempt on one address family could surface as a proxy 502.
+    - Mitigation: `client/vite.config.js` now targets `http://127.0.0.1:${VITE_API_PORT}`.
+    - The server needed no change. `app.listen(PORT)` with no host binds dual-stack: `netstat` showed `0.0.0.0:5000` and `[::]:5000` LISTENING. `/api/health` returned 200 on both `127.0.0.1` and `[::1]`.
+    - Check: `npx playwright test --repeat-each=5` → `5 passed (1.3m)`.
+    - The original 502 was never reproduced, so this does not prove the cause.
+    - Commit: `fix(client): proxy API via 127.0.0.1 to avoid IPv6 localhost resolution`.
+  - **What I verified:**
 - **Results:** 1 passed (17.5 s on the final run). Video copied to `docs/demo/jobtrackr-demo.webm` (2.09 MB). Screenshots in `docs/screenshots/`. The dev DB is left seeded (8 applications).
 - **Files touched:** `package.json`, `package-lock.json`, `playwright.config.js`, `e2e/app.spec.js`, `.gitignore`, `eslint.config.mjs`, `docs/screenshots/*.png`, `docs/demo/jobtrackr-demo.webm`.
 - **Commit:** `test(e2e): add Playwright flow with screenshots and demo video`.
