@@ -10,18 +10,32 @@ with its status, dates, salary, link and notes, and shows at a glance how many a
 
 ## Contents
 
-1. [Features and user workflows](#features-and-user-workflows)
-2. [Technologies](#technologies)
-3. [Architecture](#architecture)
-4. [Setup](#setup)
-5. [Running](#running)
-6. [Screenshots and demo](#screenshots-and-demo)
-7. [AI development experience – Code0](#ai-development-experience--code0)
-8. [Code0 tasks](#code0-tasks)
-9. [API reference](#api-reference)
-10. [Testing](#testing)
-11. [Known limitations](#known-limitations)
-12. [Future improvements](#future-improvements)
+1. [How it works (in plain English)](#how-it-works-in-plain-english)
+2. [Features and user workflows](#features-and-user-workflows)
+3. [Technologies](#technologies)
+4. [Architecture](#architecture)
+5. [Setup](#setup)
+6. [Running](#running)
+7. [Screenshots and demo](#screenshots-and-demo)
+8. [AI development experience – Code0](#ai-development-experience--code0)
+9. [Code0 tasks](#code0-tasks)
+10. [API reference](#api-reference)
+11. [Testing](#testing)
+12. [Known limitations](#known-limitations)
+13. [Future improvements](#future-improvements)
+
+## How it works (in plain English)
+
+When you click "Add application", you get a form for the company, role, status, dates, salary, link
+and notes. When you press Save, the browser first checks the basics itself: company and role are
+filled in, the link is a real web address, and the date isn't in the future. If something is wrong,
+it shows a message under that field and sends nothing. If everything looks right, the app sends the
+form to the server, which checks the same rules again, because a server should never trust what a
+browser sends. If the server finds a problem, it replies with the name of each bad field, and the
+form shows each message under the right box. If the data is valid, the server keeps only the fields
+it knows about and saves the application in MongoDB. The server then sends back the saved
+application, the app returns you to the dashboard with a "Saved …" message, and the list and the
+counts per status reload to include it.
 
 ## Features and user workflows
 
