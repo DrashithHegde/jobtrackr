@@ -255,8 +255,8 @@ debugging tasks.
 error handler, using the error shape `{ error: { message, details } }`. My additions: register
 `/stats` before `/:id` with a test, regex-escape the search term with a "c++" test, whitelist
 `sort` and `status` (400 for unknown values, never passing raw query values to Mongo), and include
-the field name in every validation detail. It then found and fixed a bug where today's date was
-rejected as "in the future" for users ahead of UTC (a date input is midnight UTC), with a
+the field name in every validation detail. I also asked it to log the timezone date bug (today's
+date rejected as "in the future" for users ahead of UTC) with its symptom, root cause, fix and a
 fixed-"now" unit test.
 
 **How it helped:**
@@ -268,12 +268,12 @@ fixed-"now" unit test.
 ### Task 3: API tests, plus the test-database and Jest → Vitest debugging
 
 **What I asked Code0:** Write the API tests with Supertest and mongodb-memory-server, then make them
-runnable. All tests failed with `Missing required sub-document 'driver'`. Along the way I asked it
-to: upgrade mongodb-memory-server and pin MongoDB 8.0.4; check every version with `npm view` first
-(this caught a non-existent 11.6.1); add fail-fast settings and a cleanup guard; move the binary
-download out of OneDrive after an `ECONNRESET`; add an Atlas fallback mode; and run a standalone
-diagnostic that separates Mongoose, the driver and Jest. That diagnostic pointed at Jest's sandbox,
-so I asked it to switch the server tests to Vitest.
+runnable. When every test failed with `Missing required sub-document 'driver'`, I asked it to:
+upgrade mongodb-memory-server and pin MongoDB 8.0.4; check every version with `npm view` before
+pinning it; add fail-fast settings and a cleanup guard; move the binary download out of OneDrive
+after an `ECONNRESET`; add an Atlas fallback mode; run a standalone diagnostic that separates
+Mongoose, the driver and Jest, without fixing anything yet; and then switch the server tests from
+Jest to Vitest.
 
 **How it helped:**
 
@@ -287,8 +287,8 @@ so I asked it to switch the server tests to Vitest.
 read, the dashboard (stats, filter, debounced search, sort, cards), cards with a quick status change
 and an inline delete confirmation, and one shared form for New/Edit. The form validates on the
 client and shows server field errors under the matching input. Every page has loading, empty and
-error states. Then component tests with Vitest and React Testing Library, including fixing the
-jest-dom/Vitest setup failure caused by npm workspace hoisting.
+error states. Then component tests with Vitest and React Testing Library, switching the test setup
+to jest-dom's `/matchers` entry and logging the jest-dom/Vitest resolution failure.
 
 **How it helped:**
 
@@ -300,8 +300,8 @@ jest-dom/Vitest setup failure caused by npm workspace hoisting.
 
 **What I asked Code0:** Add a demo seed script, then one Playwright test that walks the whole user
 flow against the dev database (seed, dashboard, form errors, create, filter and search, edit,
-status change, delete with confirmation, empty state, re-seed), using accessible locators. It
-saves the four README screenshots and records the demo video.
+status change, delete with confirmation, empty state, re-seed), using accessible locators, saving
+the four README screenshots and recording the demo video.
 
 **How it helped:**
 
