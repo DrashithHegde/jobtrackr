@@ -7,7 +7,7 @@ Repositories: DrashithHegde/jobtrackr
 
 - [x] Scaffold server and client (tooling, workspaces, env examples, install)
 - [x] Application model and CRUD routes
-- [ ] Validation and central error handling
+- [x] Validation and central error handling
 - [ ] Server API tests
 - [ ] Dashboard, form, cards and API client
 - [ ] Client component tests
