@@ -333,6 +333,12 @@ PowerShell mangled `^{tree}`, so `commit-tree` failed ("error: unknown switch `e
   - The action versions were looked up with `gh api repos/<action>/releases/latest`: checkout v7.0.1, setup-node v7.2.0, cache v6.1.0.
   - e2e is not run in CI, because it needs a real database.
   - Commit: `ci: add GitHub Actions workflow for lint, format, tests and build`.
+- **README:**
+  - added a CI badge under the title and a "Continuous integration" note (e2e not run in CI);
+  - removed the empty "Narrated demo:" line;
+  - added graceful shutdown to the Testing list;
+  - server tests updated to 57, coverage 95.23% / 83.13%.
+  - Commit: `docs: add CI badge and notes to README`.
 - **What I verified:**
 
 ### What I verified

@@ -1,5 +1,7 @@
 # JobTrackr
 
+[![CI](https://github.com/DrashithHegde/jobtrackr/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/DrashithHegde/jobtrackr/actions/workflows/ci.yml)
+
 A small MERN app for tracking job applications.
 
 When you are applying to many jobs at once, it is easy to lose track of where you applied, what
@@ -213,6 +215,11 @@ $env:MONGOMS_DOWNLOAD_DIR = "$env:USERPROFILE\.cache\mongodb-binaries"; npm run 
 `server/.env`. It re-seeds that database at the start and again at the end, so it always leaves the
 demo data in place.
 
+**Continuous integration:** `.github/workflows/ci.yml` runs on every push and pull request to
+`main` (Ubuntu, Node 22): `npm ci`, lint, format check, `npm test` (server tests on the in-memory
+MongoDB, with the binary cached between runs) and the client build. **The e2e test is not run in
+CI**, because it needs a real MongoDB database. Run `npm run test:e2e` locally before a release.
+
 ## Screenshots and demo
 
 | Dashboard                                      | Form with validation errors                      |
@@ -225,8 +232,6 @@ The Playwright test (`e2e/app.spec.js`) captures these screenshots on every run.
 
 **Demo:** [docs/demo/jobtrackr-demo.webm](docs/demo/jobtrackr-demo.webm) is the recorded Playwright
 run (about 2 MB, Chromium, 1280×800, slowed down so it can be followed).
-
-**Narrated demo:**
 
 ## AI development experience – Code0
 
@@ -347,7 +352,7 @@ Blank optional fields (`""`) are treated as not provided. Fields not listed abov
 
 | Suite                   | Tool                                       | Tests            | Coverage (statements / branches) |
 | ----------------------- | ------------------------------------------ | ---------------- | -------------------------------- |
-| Server (`server/tests`) | Vitest + Supertest + mongodb-memory-server | 53               | 94.68% / 81.57%                  |
+| Server (`server/tests`) | Vitest + Supertest + mongodb-memory-server | 57               | 95.23% / 83.13%                  |
 | Client (`client/tests`) | Vitest + React Testing Library + jsdom     | 13               | 85.18% / 78.26%                  |
 | End-to-end (`e2e`)      | Playwright (Chromium)                      | 1 flow, 10 steps | –                                |
 
@@ -361,6 +366,7 @@ Blank optional fields (`""`) are treated as not provided. Fields not listed abov
   - unknown route → 404;
   - the timezone rule for "today";
   - the error handler: bad JSON, 413, Mongoose errors, and no stack outside development;
+  - graceful shutdown (close the server, then disconnect, then exit; forced exit after 10 s);
   - the test-database and seed safety guards.
 - **Client:**
   - the form shows client validation messages and server field errors;
@@ -403,4 +409,5 @@ Both server modes, the first-run download note and the e2e requirements are unde
 - Follow-up dates with an "overdue" flag, and reminders.
 - Status history (when each stage changed), and charts over time.
 - Import/export (CSV).
-- Deployment (API on a Node host, client on a static host) with CI running lint, tests and e2e.
+- Deployment (API on a Node host, client on a static host), and e2e in CI against a throwaway
+  database.
