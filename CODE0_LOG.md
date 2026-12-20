@@ -43,13 +43,13 @@ Additions requested when the plan was approved:
 
 - **Problem:** the first `git commit` printed "LF will be replaced by CRLF the next time Git touches it" for every file. This Windows machine has `core.autocrlf` on, so files checked out later would get CRLF endings. Prettier's default `endOfLine` is `lf`, so `npm run format:check` would then fail on files whose code had not changed.
 - **Fix:** added `.gitattributes` with `* text=auto eol=lf` (commit `chore: enforce LF line endings`), so git keeps LF in the working tree regardless of the machine setting.
-- **What I verified:**
+- **What I verified:** `.gitattributes` is committed, and the format check passes on Windows.
 
 ### Debugging task 2: Prettier printWidth failure in db.js
 
 - **Problem:** `npm run format:check` failed with `[warn] server/src/config/db.js — Code style issues found`. The `throw new Error('MONGODB_URI is not set. …')` line was about 104 characters, over the `printWidth: 100` set in `.prettierrc.json`. ESLint passed (no output).
 - **Fix:** ran `npm run format`, which wrapped the error message onto its own line. Re-ran `npm run lint` (no problems) and `npm run format:check` ("All matched files use Prettier code style!"). Folded into the server commit with `git commit --amend --no-edit`.
-- **What I verified:**
+- **What I verified:** the `throw` line in `db.js` is wrapped, and `npm run format:check` passes.
 
 ### Notes
 
@@ -110,7 +110,7 @@ All three pass outside Jest, so the handshake failure is specific to running ins
 
 **Small slip during the commit.** The first `git commit -m "…"` failed because the message contained `\"`, which PowerShell does not treat as an escaped quote. Git read the rest of the message as file paths (`error: pathspec 'while' did not match any file(s)`). Nothing was committed. The message was passed through stdin instead (`git commit -F -` with a here-string).
 
-- **What I verified:**
+- **What I verified:** I reviewed each diagnostic before allowing the next step, chose the switch to Vitest, and confirmed that 37/37 tests passed afterwards (57 now). Separately, I confirmed with `npm view` that 11.6.1 doesn't exist.
 
 ### Debugging task 4: CodeZero auto-commit and auto-push, and a failed reword of 1b88844
 
@@ -140,7 +140,7 @@ PowerShell mangled `^{tree}`, so `commit-tree` failed ("error: unknown switch `e
 
 **Decision.** `1b88844` is already public on GitHub, so it keeps its original message; public history is not rewritten or force-pushed. `backup-before-reword` was deleted afterwards. From now on, no CodeZero task is marked complete (to avoid further auto-pushes), and every report includes `git fetch` + `git status -sb` with the ahead/behind count.
 
-- **What I verified:**
+- **What I verified:** I compared the remote reflog times with when the tasks were completed, chose not to force-push, and confirmed that `git diff backup-before-reword HEAD` was empty after the restore.
 
 ### Task: dev tooling upgrade for the remaining audit advisories
 
@@ -161,7 +161,7 @@ PowerShell mangled `^{tree}`, so `commit-tree` failed ("error: unknown switch `e
 - **Client build note:** `client/index.html` pointed at `src/main.jsx`, which did not exist yet, so a minimal `main.jsx` + placeholder `App.jsx` were added in a separate commit to let the build run.
 - **Commits:** `chore(deps): upgrade vitest, vite and plugin-react for security fixes`, `chore(client): add minimal React entry point`.
 - **Files touched:** `package.json`, `package-lock.json`, `client/package.json`, `server/package.json`, `client/src/main.jsx`, `client/src/App.jsx`.
-- **What I verified:**
+- **What I verified:** my Node (v22.18) meets the new >=22.12 minimum, and `npm audit` reports 0 vulnerabilities across the whole repo.
 
 ### Debugging task 5: today's date rejected as "in the future" (timezone bug)
 
@@ -173,7 +173,7 @@ PowerShell mangled `^{tree}`, so `commit-tree` failed ("error: unknown switch `e
   - API tests: "today ahead of UTC" returns 201, and "two days ahead" returns 400 with `{ field: 'appliedDate' }`. The API test alone would only reproduce the bug when UTC time is after 14:00, which is why the fixed-"now" unit test was added.
 - **Commit:** `fix(server): accept today's date for users ahead of UTC`.
 - **Files touched:** `server/src/utils/isNotInFuture.js`, `server/src/validation/applicationSchemas.js`, `server/src/models/Application.js`, `server/tests/applications.test.js`, `server/tests/isNotInFuture.test.js`.
-- **What I verified:**
+- **What I verified:** it affects my own timezone (IST) before 05:30, and the fixed-"now" test means it is caught at any time of day.
 
 ### Task: React client (dashboard, form, API client)
 
@@ -187,14 +187,14 @@ PowerShell mangled `^{tree}`, so `commit-tree` failed ("error: unknown switch `e
 - **Dependency:** `zod ^4.6.7` added to the client (`npm view zod@4.6.7 version` → 4.6.7).
 - **Checks:** `npm run lint` clean, `npm run format:check` clean, `npm run build -w client` passed (Vite 8.4.4; 274.28 kB JS, 86.65 kB gzipped).
 - **Commit:** `feat(client): add dashboard, form and API client`.
-- **What I verified:**
+- **What I verified:** the build passes, and the screenshots show the dashboard and the inline field errors.
 
 ### Debugging task 6: client tests could not load jest-dom's Vitest entry
 
 - **Symptom:** `npm run test:coverage -w client`: both suites failed before any test ran, with `Error: Cannot find package 'vitest' imported from …\frigga\node_modules\@testing-library\jest-dom\dist\vitest.mjs`.
 - **Root cause:** npm workspaces hoisted `@testing-library/jest-dom` to the **root** `node_modules`, but `vitest` was installed only in `client/node_modules` and `server/node_modules` (checked: no root `node_modules/vitest`). The `@testing-library/jest-dom/vitest` entry imports `vitest` itself, and Node resolves that import from the root, where vitest does not exist.
 - **Fix:** `client/tests/setup.js` now uses `import * as matchers from '@testing-library/jest-dom/matchers'; expect.extend(matchers);`, with `expect` imported from vitest. That entry does not import vitest (checked). It also runs `cleanup()` from React Testing Library in `afterEach`, because auto-cleanup needs test globals, which are off here. No dependency change. The rejected alternative was adding vitest to the root devDependencies just to work around how npm placed the packages.
-- **What I verified:**
+- **What I verified:** the fix changed one import and no dependencies, and 13/13 client tests pass.
 
 ### Debugging task 7: date assertion hard-coded to one locale
 
@@ -203,7 +203,7 @@ PowerShell mangled `^{tree}`, so `commit-tree` failed ("error: unknown switch `e
 - **Fix:** the app was kept as is, and the test builds the expected text with the same `Intl` options. It also asserts that the day is the 1st, never the 31st (the west-of-UTC off-by-one).
 - **Result:** 10/10 passed. Three `EditApplication` tests were then added (load into form, 404, 400): **13/13 passed**, coverage 85.18% statements / 78.26% branches.
 - **Commit:** `test(client): add component tests`.
-- **What I verified:**
+- **What I verified:** the test now formats the expected date the same way the app does, so it passes on any locale.
 
 ### Task: demo seed script
 
@@ -215,7 +215,7 @@ PowerShell mangled `^{tree}`, so `commit-tree` failed ("error: unknown switch `e
 - **Tests:** `server/tests/seed.test.js` (memory server) checks that the demo set replaces existing data, covers every status, has no future dates, refuses other databases, and keeps credentials out of messages. Server total: **46/46 passed**.
 - **Manual check:** `node scripts/seed.js` with the placeholder `.env` printed `Seed failed: MONGODB_URI is not set. Copy server/.env.example to server/.env and fill it in.` and exited with code 1.
 - **Commit:** `feat(server): add demo seed script`.
-- **What I verified:**
+- **What I verified:** the seed inserted 8 applications into `jobtrackr` on my Atlas cluster, and it refuses to run against any other database name.
 
 ### Debugging task 8: seed said "MONGODB_URI is not set" when it was set
 
@@ -229,7 +229,7 @@ PowerShell mangled `^{tree}`, so `commit-tree` failed ("error: unknown switch `e
 - **Test:** a new case in `server/tests/seed.test.js` checks that the `.env.example` placeholder and a pasted `:<db_password>@` URI give the placeholder message, never "not set", and that `/?retryWrites=true` reports `found "none"`. Server total: **47/47 passed**.
 - **The user's fix:** `server/.env` was corrected (no angle brackets, `/jobtrackr`). A re-check showed `contains < or > anywhere: false`, `pathname: "/jobtrackr"`, query keys `retryWrites`, `w`.
 - **Atlas seed:** `npm run seed` printed `Seeded 8 applications (wishlist 2, applied 2, interview 2, offer 1, rejected 1).`
-- **What I verified:**
+- **What I verified:** the URI really had leftover `< >` brackets and no database name. I fixed `server/.env` myself, and the new messages tell those cases apart.
 
 ### Task: Playwright end-to-end test and demo recording
 
@@ -271,11 +271,11 @@ PowerShell mangled `^{tree}`, so `commit-tree` failed ("error: unknown switch `e
     - Check: `npx playwright test --repeat-each=5` → `5 passed (1.3m)`.
     - The original 502 was never reproduced, so this does not prove the cause.
     - Commit: `fix(client): proxy API via 127.0.0.1 to avoid IPv6 localhost resolution`.
-  - **What I verified:**
+  - **What I verified:** I had the proxy pointed at `127.0.0.1` and the test run 5 times; all 5 passed. The cause is suspected, not confirmed.
 - **Results:** 1 passed (17.5 s on the final run). Video copied to `docs/demo/jobtrackr-demo.webm` (2.09 MB). Screenshots in `docs/screenshots/`. The dev DB is left seeded (8 applications).
 - **Files touched:** `package.json`, `package-lock.json`, `playwright.config.js`, `e2e/app.spec.js`, `.gitignore`, `eslint.config.mjs`, `docs/screenshots/*.png`, `docs/demo/jobtrackr-demo.webm`.
 - **Commit:** `test(e2e): add Playwright flow with screenshots and demo video`.
-- **What I verified:**
+- **What I verified:** the test passes, and it re-seeds the database at the start and at the end.
 
 ### Task: quality pass
 
@@ -290,7 +290,7 @@ PowerShell mangled `^{tree}`, so `commit-tree` failed ("error: unknown switch `e
 - **Gap found:** the error handler's bad-JSON (400), body-too-large (413), Mongoose `ValidationError`/`CastError` and 500 branches had no tests. Neither did the brief's "no stack traces in production" rule.
 - **Change:** new `server/tests/errorHandler.test.js` (6 tests, no database). Server: **53/53 passed**. Coverage went from 87.77% statements / 69.01% branches (last measured) to **94.68% / 81.57%**.
 - **Commit:** `test(server): cover the central error handler`. No `refactor:` commit: no app code needed changing.
-- **What I verified:**
+- **What I verified:** I checked the `{ data }` / `{ error }` envelopes in the README against the controller code.
 
 ### Task: README
 
@@ -316,7 +316,7 @@ PowerShell mangled `^{tree}`, so `commit-tree` failed ("error: unknown switch `e
   - the disabled submit while saving;
   - the delete-confirmation test.
 - **Commit:** `docs: add README with screenshots and demo`.
-- **What I verified:**
+- **What I verified:** all 9 required sections are present in order, and the secret scan found only placeholders.
 
 ### Task: final polish
 
@@ -339,8 +339,18 @@ PowerShell mangled `^{tree}`, so `commit-tree` failed ("error: unknown switch `e
   - added graceful shutdown to the Testing list;
   - server tests updated to 57, coverage 95.23% / 83.13%.
   - Commit: `docs: add CI badge and notes to README`.
-- **What I verified:**
+- **What I verified:** CI passed on GitHub in 45 s, and its log shows the in-memory tests ran. CI does a fresh checkout, then runs `npm ci`, lint, the format check, all tests and the build.
 
 ### What I verified
 
+I reviewed every Code0 plan and report before approving it, and checked its claims against
+commands rather than accepting them: `git status -sb`, `npm view`, `git diff` and the CI log. I
+kept every secret out of chat and out of the repo. I made the judgement calls myself: upgrading
+the runtime dependencies, switching to Vitest, not force-pushing, and adding the Atlas safety
+guard.
+
 ### Outcome
+
+A working MERN app with CRUD, filter, search, sort and stats. It has 57 server tests and 13 client
+tests, one end-to-end flow, 0 known vulnerabilities, and CI on every push. Every bug found along
+the way is documented with its root cause and fix.

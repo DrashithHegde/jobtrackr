@@ -235,7 +235,33 @@ run (about 2 MB, Chromium, 1280×800, slowed down so it can be followed).
 
 ## AI development experience – Code0
 
-I used Claude (chat) for planning and code review, and Code0 in VS Code for implementation.
+I used two AI tools, each for a different job. Code0 in VS Code did the implementation: it wrote
+the code, ran the commands and kept `CODE0_LOG.md` as a running log. Claude (in chat) was my
+reviewer. Before approving a Code0 plan or answering one of its questions, I took the plan or
+report to Claude, decided what to do, and sent Code0 back a written prompt with the requirements
+and constraints.
+
+What worked well: Code0 was fast at the scaffold and the CRUD code, and it was good at debugging
+when told to stop and show the error before fixing anything. The test-database failure was solved
+by isolating one layer at a time, not by guessing.
+
+What needed watching:
+
+- **Version numbers.** It suggested a package version that doesn't exist (mongodb-memory-server
+  11.6.1). A read-only `npm view` caught it before anything changed. After that, every version
+  had to be checked with `npm view` before it was pinned.
+- **Git automation.** Completing a CodeZero task auto-committed my uncommitted files under the
+  wrong title, and also pushed to GitHub. Once I noticed, I stopped completing tasks, made every
+  commit manually, and pushed only when I said "push", after checking `gh auth status`.
+- **Its own reports.** It once told me "nothing is pushed" when something had been. It found and
+  admitted the mistake itself, but I learned to ask for `git status -sb` after a `git fetch`
+  rather than accept the claim.
+- **Its own rules.** It skipped my stop-on-failure rule once (the unreproduced 502 in e2e) and
+  reported that it had.
+
+The rules I gave it: stop and show the full error on any failure; one proposed fix at a time;
+never print or commit secrets; Conventional Commits; never push or rewrite pushed history without
+my go-ahead.
 
 ## Code0 tasks
 
@@ -248,11 +274,19 @@ Conventional Commits. When the first commit warned about CRLF line endings and `
 failed on a line in `db.js` over the 100-character limit, I asked it to fix both and log them as
 debugging tasks.
 
-**How it helped:**
+**How it helped:** It set up the npm workspaces, the ESLint flat config, Prettier, the Vite proxy
+and the env examples in minutes. When git printed a CRLF warning on the first commit, Code0
+explained that it would make Prettier's check fail on Windows, and prevented that with a
+`.gitattributes` file.
 
-**What I independently verified:**
+**What I independently verified:** I set the repo-local git identity, then checked with
+`git log --format="%an <%ae>"` that the first commit carried my name and email. I approved
+`.gitignore` (node_modules, dist, coverage, .env) going into the first scaffold commit, before
+`npm install`. I read the Prettier failure (`db.js`, about 104 characters against
+`printWidth: 100`) and confirmed that `npm run format:check` passed after the fix.
 
-**Outcome:**
+**Outcome:** The workspace runs `dev`, `lint`, `format:check`, `test` and `build` from the root. LF
+endings are enforced, and lint and the format check stay clean on Windows.
 
 ### Task 2: Validation and error handling, plus the timezone date bug
 
@@ -264,11 +298,20 @@ the field name in every validation detail. I also asked it to log the timezone d
 date rejected as "in the future" for users ahead of UTC) with its symptom, root cause, fix and a
 fixed-"now" unit test.
 
-**How it helped:**
+**How it helped:** It built the model, controller, routes and the central error handler with one
+error shape, `{ error: { message, details: [{ field, message }] } }`. While planning the date
+field, it found a bug on its own: a date input sends midnight UTC, so before 05:30 in India,
+"today" was rejected as "in the future".
 
-**What I independently verified:**
+**What I independently verified:** I added four requirements to its plan: register `/stats` before
+`/:id`; regex-escape the search term; whitelist `sort` and `status`; and put a field name in every
+validation detail. I checked that each one has a test. I confirmed the timezone bug was real for my setup: I
+work in IST, and the bug was found after midnight IST. I checked that the fix (allowing up to UTC+14) is
+tested with a fixed "now", so the test doesn't depend on the time of day.
 
-**Outcome:**
+**Outcome:** Every validation error and bad id returns 400, missing documents and unknown routes
+return 404, and 500s never include a stack trace outside development. None of the user's query
+values reach MongoDB without being whitelisted or escaped.
 
 ### Task 3: API tests, plus the test-database and Jest → Vitest debugging
 
@@ -280,11 +323,24 @@ after an `ECONNRESET`; add an Atlas fallback mode; run a standalone diagnostic t
 Mongoose, the driver and Jest, without fixing anything yet; and then switch the server tests from
 Jest to Vitest.
 
-**How it helped:**
+**How it helped:** This was the hardest problem in the build. All 34 tests failed with
+`Missing required sub-document 'driver'`. Code0 tested a theory (that the database version was
+too old), then disproved it itself by trying two MongoDB versions. Next it ran a standalone script
+that connected three ways (Mongoose, Mongoose's own driver copy, and the other driver copy) under
+plain Node. All three worked, which pointed to Jest's `vm` sandbox. Switching the server tests to
+Vitest with `pool: 'forks'` fixed it.
 
-**What I independently verified:**
+**What I independently verified:** I decided what it could change at each step: it had to diagnose
+before fixing, and the switch to Vitest was my decision. When it proposed mongodb-memory-server
+11.6.1, `npm view` showed that version was never published, so I made "check every version
+before pinning it" a rule. When the 600 MB download kept failing, I had it move the download out
+of OneDrive, and I added an Atlas fallback that refuses to run against any database except
+`jobtrackr_test`. I checked the final counts: 57 server tests passing, about 95% statement
+coverage, and a CI run on GitHub where the in-memory tests actually ran rather than being
+skipped.
 
-**Outcome:**
+**Outcome:** A fast, reliable server test suite (it now fails in seconds rather than minutes if
+the database is down), and a documented root cause in `CODE0_LOG.md`, debugging task 3.
 
 ### Task 4: React client with server field errors
 
@@ -295,11 +351,18 @@ client and shows server field errors under the matching input. Every page has lo
 error states. Then component tests with Vitest and React Testing Library, switching the test setup
 to jest-dom's `/matchers` entry and logging the jest-dom/Vitest resolution failure.
 
-**How it helped:**
+**How it helped:** It built the dashboard, cards, shared form and API wrapper quickly, with an
+`ApiError` whose `fieldErrors()` maps each server error to its input. It also added tests for the
+Edit page when coverage showed that page at 0%.
 
-**What I independently verified:**
+**What I independently verified:** I chose the runtime security upgrades (React Router 7, zod 4)
+before the client was written, so it didn't need rewriting later. I looked at the screenshots:
+`form-errors.png` shows "Company is required" and "Role is required" under the right inputs. I
+reviewed the jest-dom fix, which loads the plain matchers file instead of adding a root
+dependency.
 
-**Outcome:**
+**Outcome:** 13 client tests passing (about 85% statement coverage), and loading, empty and error
+states on every page.
 
 ### Task 5: Playwright end-to-end test and demo
 
@@ -308,11 +371,19 @@ flow against the dev database (seed, dashboard, form errors, create, filter and 
 status change, delete with confirmation, empty state, re-seed), using accessible locators, saving
 the four README screenshots and recording the demo video.
 
-**How it helped:**
+**How it helped:** It wrote one Playwright test that walks the whole user flow in a real browser,
+using accessible locators only. The app needed no test ids. The same run saves the four README
+screenshots and the demo video.
 
-**What I independently verified:**
+**What I independently verified:** I filled in `server/.env` myself without sharing the password
+with either AI tool. Code0 checked the URI's structure without printing it, and found angle
+brackets left around the password and a missing database name. I fixed both. After an
+unexplained 502 through the Vite proxy, I had it point the proxy at `127.0.0.1` and run the test
+5 times in a row; all 5 passed.
 
-**Outcome:**
+**Outcome:** One end-to-end flow passing reliably, a 2 MB demo video, and screenshots that are
+regenerated from the real app. CI on GitHub runs lint, the format check, all unit tests and the
+build on every push.
 
 ## API reference
 
